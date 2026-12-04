@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 윤리 토론 수행평가 시스템</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans KR', sans-serif; background-color: #f1f5f9; }
+        .hide { display: none !important; }
+        
+        /* 스크롤바 커스텀 */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* 채팅 말풍선 */
+        .chat-bubble-user { background-color: #2563eb; color: #ffffff; border-radius: 18px 18px 2px 18px; }
+        .chat-bubble-ai { background-color: #ffffff; color: #1e293b; border: 1px solid #e2e8f0; border-radius: 18px 18px 18px 2px; }
+
+        /* 타이핑 애니메이션 */
+        .dot-flashing {
+            position: relative; width: 7px; height: 7px; border-radius: 5px; background-color: #94a3b8;
+            animation: dot-flashing 1s infinite linear alternate; animation-delay: 0.5s;
+        }
+        .dot-flashing::before, .dot-flashing::after {
+            content: ''; display: inline-block; position: absolute; top: 0; width: 7px; height: 7px; border-radius: 5px; background-color: #94a3b8;
+            animation: dot-flashing 1s infinite alternate;
+        }
+        .dot-flashing::before { left: -11px; animation-delay: 0s; }
+        .dot-flashing::after { left: 11px; animation-delay: 1s; }
+        @keyframes dot-flashing {
+            0% { background-color: #64748b; }
+            50%, 100% { background-color: #e2e8f0; }
+        }
+    </style>
+</head>
+<body class="text-slate-800 h-screen flex flex-col overflow-hidden">
+
+    <!-- 상단 네비게이션 및 진행 단계 바 -->
+    <header class="bg-white border-b border-slate-200 px-6 py-3 flex flex-wrap justify-between items-center z-20 shrink-0 gap-2">
+        <div class="flex items-center gap-3">
+            <div class="bg-blue-600 text-white p-2 rounded-lg font-bold text-sm">AI 윤리</div>
+            <div>
+                <h1 class="text-base md:text-lg font-bold text-slate-900">AI 윤리 토론 수행평가</h1>
+                <p class="text-xs text-slate-500 hidden sm:block">사전 조사 자료 기반 실전 논증 및 성찰 시스템</p>
+            </div>
+        </div>
+
+        <!-- 단계 표시기 (Stepper) -->
+        <div class="flex items-center gap-1 md:gap-2 text-xs font-medium">
+            <span id="step-ind-1" class="px-2.5 py-1 rounded-full bg-blue-600 text-white font-semibold">1. 주제·입장</span>
+            <span class="text-slate-300">➔</span>
+            <span id="step-ind-2" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500">2. 사전 자료 입력</span>
+            <span class="text-slate-300">➔</span>
+            <span id="step-ind-3" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500">3. 실전 토론</span>
+            <span class="text-slate-300">➔</span>
+            <span id="step-ind-4" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-500">4. 성찰·제출</span>
+        </div>
+
+        <div id="student-badge" class="hide bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-full"></div>
+        <div id="integrity-badge" class="hide bg-red-600 text-white text-xs font-bold px-3 py-1.5 rounded-full animate-pulse shadow-xs"></div>
+    </header>
+
+    <!-- 메인 컨테이너 -->
+    <main class="flex-grow flex flex-col overflow-hidden relative">
+
+        <!-- ========================================================= -->
+        <!-- STEP 1: 토론자 정보 및 주제/입장 선택                     -->
+        <!-- ========================================================= -->
+        <section id="step1" class="flex-grow flex items-center justify-center p-4 overflow-y-auto">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 w-full max-w-2xl p-6 md:p-8 my-auto">
+                <div class="mb-6">
+                    <span class="text-xs font-bold text-blue-600 uppercase tracking-wider">STEP 01</span>
+                    <h2 class="text-2xl font-bold text-slate-900 mt-1">토론자 정보 및 입장 설정</h2>
+                    <p class="text-sm text-slate-500 mt-1">1~2차시에 선택한 주제와 나의 입장을 정확히 선택해 주세요.</p>
+                </div>
+
+                <div class="space-y-5">
+                    <!-- 학번 / 이름 -->
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">학번 <span class="text-red-500">*</span></label>
+                            <input type="text" id="student-id" placeholder="예: 1101" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1.5">이름 <span class="text-red-500">*</span></label>
+                            <input type="text" id="student-name" placeholder="예: 김민수" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm">
+                        </div>
+                    </div>
+
+                    <!-- 주제 선택 카드 -->
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">토론 주제 선택 <span class="text-red-500">*</span></label>
+                        <div id="topic-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- JS로 4개 주제 렌더링 -->
+                        </div>
+                    </div>
+
+                    <!-- 입장 선택 카드 -->
+                    <div id="stance-container" class="hide">
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">나의 입장 선택 <span class="text-red-500">*</span></label>
+                        <div id="stance-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- JS로 2개 입장 렌더링 -->
+                        </div>
+                        <p id="ai-stance-preview" class="text-xs text-slate-500 mt-2 bg-slate-50 p-2.5 rounded-lg border border-slate-200"></p>
+                    </div>
+
+                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs text-amber-800 leading-relaxed">
+                        <strong>⚠️ 수행평가 유의사항:</strong><br>
+                        • 토론 중 외부 인터넷 검색이나 타 AI 서비스 이용은 부정행위로 간주되며 화면 이탈이 기록됩니다.<br>
+                        • 입력한 학번·이름은 채점 확인용으로만 저장되며 AI 대화 프롬프트에는 전송되지 않습니다.
+                    </div>
+
+                    <button onclick="goToStep2()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl transition shadow-sm">
+                        다음: 1~2차시 사전 조사 자료 입력하기 ➔
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- STEP 2: 1~2차시 사전 조사 자료(근거 3 + 반론/재반박) 입력 -->
+        <!-- ========================================================= -->
+        <section id="step2" class="hide flex-grow overflow-y-auto p-4 md:p-6">
+            <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8">
+                <div class="flex flex-col md:flex-row md:items-center justify-between border-b border-slate-200 pb-4 mb-6 gap-2">
+                    <div>
+                        <span class="text-xs font-bold text-blue-600 uppercase tracking-wider">STEP 02</span>
+                        <h2 class="text-xl md:text-2xl font-bold text-slate-900 mt-0.5">사전 조사 자료 및 논리 구조 입력</h2>
+                        <p class="text-xs md:text-sm text-slate-500 mt-1">1~2차시 활동지에 정리한 <strong>핵심 근거 3가지</strong>, <strong>핵심 주장 및 세부 논리</strong>, <strong>예상 반론·재반박</strong>을 입력하세요.</p>
+                    </div>
+                    <div class="bg-blue-50 border border-blue-200 px-3.5 py-2 rounded-xl text-xs shrink-0">
+                        <div class="text-slate-500">선택 주제 / 나의 입장</div>
+                        <div class="font-bold text-blue-800 mt-0.5" id="step2-summary"></div>
+                    </div>
+                </div>
+
+                <div class="space-y-8">
+                    <!-- 파트 A: 핵심 근거 3가지 -->
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                                <span class="bg-blue-600 text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs">A</span>
+                                주장을 뒷받침하는 핵심 근거 3가지 (필수)
+                            </h3>
+                            <span class="text-xs text-slate-400">통계, 사례, 법·윤리적 원칙 등 구체적 작성</span>
+                        </div>
+
+                        <div class="space-y-3">
+                            <!-- 근거 1 -->
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                                <div class="text-xs font-bold text-blue-700 mb-2">근거 1</div>
+                                <input type="text" id="arg1-title" placeholder="근거 1 핵심 요약 (예: 도로교통법상 보행자 우선 보호 원칙)" class="w-full px-3.5 py-2 mb-2 bg-white rounded-lg border border-slate-300 text-sm font-medium focus:ring-2 focus:ring-blue-500 outline-none">
+                                <textarea id="arg1-detail" rows="2" placeholder="조사한 통계, 사례, 세부 논거를 구체적으로 작성하세요." class="w-full px-3.5 py-2 bg-white rounded-lg border border-slate-300 text-xs leading-relaxed focus:ring-2 focus:ring-blue-500 outline-none resize-none"></textarea>
+                            </div>
+                            <!-- 근거 2 -->
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                                <div class="text-xs font-bold text-blue-700 mb-2">근거 2</div>
+                                <input type="text" id="arg2-title" placeholder="근거 2 핵심 요약 (예: 공리주의 관점의 다수 인명 피해 최소화)" class="w-full px-3.5 py-2 mb-2 bg-white rounded-lg border border-slate-300 text-sm font-medium focus:ring-2 focus:ring-blue-500 outline-none">
+                                <textarea id="arg2-detail" rows="2" placeholder="조사한 통계, 사례, 세부 논거를 구체적으로 작성하세요." class="w-full px-3.5 py-2 bg-white rounded-lg border border-slate-300 text-xs leading-relaxed focus:ring-2 focus:ring-blue-500 outline-none resize-none"></textarea>
+                            </div>
+                            <!-- 근거 3 -->
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                                <div class="text-xs font-bold text-blue-700 mb-2">근거 3</div>
+                                <input type="text" id="arg3-title" placeholder="근거 3 핵심 요약 (예: 사회적 수용성과 공공 안전 신뢰 확보)" class="w-full px-3.5 py-2 mb-2 bg-white rounded-lg border border-slate-300 text-sm font-medium focus:ring-2 focus:ring-blue-500 outline-none">
+                                <textarea id="arg3-detail" rows="2" placeholder="조사한 통계, 사례, 세부 논거를 구체적으로 작성하세요." class="w-full px-3.5 py-2 bg-white rounded-lg border border-slate-300 text-xs leading-relaxed focus:ring-2 focus:ring-blue-500 outline-none resize-none"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 파트 B: 나의 핵심 주장 및 세부 논리 구성 (신규 추가) -->
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                                <span class="bg-emerald-600 text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs">B</span>
+                                나의 핵심 주장 및 주장에 대한 세부 논리 구성 (필수)
+                            </h3>
+                            <span class="text-xs text-slate-400">근거 1~3을 연결하여 일관된 주장으로 구성</span>
+                        </div>
+
+                        <div class="bg-emerald-50/50 border border-emerald-200 rounded-xl p-4 space-y-3">
+                            <div>
+                                <label class="block text-xs font-bold text-emerald-800 mb-1">나의 핵심 주장 (두괄식 한 문장 요약)</label>
+                                <input type="text" id="main-claim" placeholder="예: 자율주행자동차 사고 시 인명 피해 최소화와 사회적 신뢰 확보를 위해 보행자를 우선 보호해야 한다." class="w-full px-3.5 py-2.5 bg-white rounded-lg border border-slate-300 text-sm font-medium focus:ring-2 focus:ring-emerald-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-emerald-800 mb-1">주장에 대한 세부 논리 구성</label>
+                                <textarea id="detailed-logic" rows="4" placeholder="위에서 정리한 근거 1, 2, 3을 어떻게 연결하여 나의 핵심 주장을 뒷받침할 것인지 전체 논리 흐름을 작성하세요." class="w-full px-3.5 py-2.5 bg-white rounded-lg border border-slate-300 text-xs leading-relaxed focus:ring-2 focus:ring-emerald-500 outline-none resize-none"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 파트 C: 예상 반론 및 재반박 (최소 1개 ~ 최대 3개) -->
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                                <span class="bg-indigo-600 text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs">C</span>
+                                예상 반론 및 재반박 논리 (최소 1개 ~ 최대 3개)
+                            </h3>
+                            <button type="button" id="add-rebuttal-btn" onclick="addRebuttalSlot()" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold px-3 py-1.5 rounded-lg border border-indigo-200 transition">
+                                + 반론·재반박 추가 (<span id="rebuttal-count-label">1</span>/3)
+                            </button>
+                        </div>
+
+                        <div id="rebuttal-list" class="space-y-3">
+                            <!-- 슬롯 1 (필수) -->
+                            <div class="bg-indigo-50/50 border border-indigo-100 rounded-xl p-4" id="rebuttal-slot-1">
+                                <div class="text-xs font-bold text-indigo-800 mb-2">예상 반론 & 재반박 #1 (필수)</div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs text-slate-500 mb-1">상대측 예상 반론</label>
+                                        <textarea id="reb1-counter" rows="3" placeholder="상대 입장에서 내 근거에 대해 어떤 반론을 제기할까요?" class="w-full px-3 py-2 bg-white rounded-lg border border-slate-300 text-xs leading-relaxed focus:ring-2 focus:ring-indigo-500 outline-none resize-none"></textarea>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs text-slate-500 mb-1">나의 재반박 논리</label>
+                                        <textarea id="reb1-defense" rows="3" placeholder="그 반론을 어떻게 논리적으로 재반박할 것인지 작성하세요." class="w-full px-3 py-2 bg-white rounded-lg border border-slate-300 text-xs leading-relaxed focus:ring-2 focus:ring-indigo-500 outline-none resize-none"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 하단 버튼 -->
+                    <div class="flex flex-col sm:flex-row gap-3 pt-4 border-t border-slate-200">
+                        <button type="button" onclick="backToStep1()" class="sm:w-1/3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3.5 rounded-xl transition text-sm">
+                            ← 이전 (주제/입장 변경)
+                        </button>
+                        <button type="button" onclick="confirmAndStartStep3()" class="sm:w-2/3 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl transition shadow-sm text-sm">
+                            자료 확정 및 AI 실전 토론 시작하기 ➔
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- STEP 3: 제한된 내 자료 기반 실전 토론 (2단 분할)          -->
+        <!-- ========================================================= -->
+        <section id="step3" class="hide flex-grow flex flex-col lg:flex-row h-full w-full max-w-7xl mx-auto p-3 md:p-4 gap-4 overflow-hidden">
+            
+            <!-- 좌측: AI 실전 토론 채팅창 (65%) -->
+            <div class="flex-grow lg:w-[65%] flex flex-col bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden h-full">
+                <!-- 채팅 상단 정보 바 -->
+                <div class="bg-slate-50 border-b border-slate-200 px-4 py-3 flex flex-wrap justify-between items-center gap-2 shrink-0">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-700">나의 입장</span>
+                            <span class="text-sm font-bold text-slate-800" id="chat-my-stance"></span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5" id="chat-topic-label"></p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full font-medium">🔒 준비 자료 범위 내 토론</span>
+                        <div class="text-xs font-bold bg-slate-800 text-white px-3 py-1 rounded-full">
+                            발언 <span id="turn-counter">0</span> / 4
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 메시지 출력 영역 -->
+                <div id="chat-messages" class="flex-grow overflow-y-auto p-4 space-y-4 flex flex-col bg-slate-50/40">
+                    <div class="bg-blue-50 border border-blue-100 rounded-xl p-3.5 text-xs text-blue-900 leading-relaxed">
+                        <strong>💬 토론 진행 안내 (총 4회 발언):</strong><br>
+                        1. <strong>1회차 발언:</strong> 우측에 정리된 나의 핵심 근거를 바탕으로 첫 입론을 펼쳐주세요.<br>
+                        2. <strong>2~4회차 발언:</strong> AI의 반론 핵심을 파악한 뒤, 아래 <strong>[활용할 내 자료 태그]</strong>를 선택하고 AI의 질문에 맞게 재반박하세요. (준비한 문장을 그대로 복사해 넣지 말고, 상대 반론에 맞춰 재구성해야 높은 점수를 받습니다.)
+                    </div>
+                </div>
+
+                <!-- 타이핑 인디케이터 -->
+                <div id="typing-indicator" class="hide px-5 py-3">
+                    <div class="chat-bubble-ai inline-flex items-center gap-3 px-4 py-3 shadow-sm">
+                        <span class="text-xs text-slate-400">AI 토론 패널이 반론을 구성 중입니다</span>
+                        <div class="dot-flashing ml-2"></div>
+                    </div>
+                </div>
+
+                <!-- 입력 컨트롤 영역 -->
+                <div class="p-3.5 bg-white border-t border-slate-200 shrink-0">
+                    <!-- 근거/재반박 매칭 태그 선택기 (선택 사항) -->
+                    <div class="mb-2.5">
+                        <div class="text-[11px] font-bold text-slate-500 mb-1.5 flex items-center justify-between">
+                            <span>📌 이번 발언에 활용할 내 준비 자료 선택 (선택 사항):</span>
+                            <span id="selected-tag-display" class="text-slate-400">선택 안 함 (자유 대응)</span>
+                        </div>
+                        <div id="evidence-tag-buttons" class="flex flex-wrap gap-1.5">
+                            <!-- JS로 근거 1~3, 재반박 1~3 태그 버튼 생성 -->
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <textarea id="chat-input" rows="2" placeholder="선택한 근거/재반박 논리를 바탕으로 AI의 주장에 대응하세요..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none resize-none text-sm"></textarea>
+                        <button id="send-btn" onclick="sendMessage()" class="bg-blue-600 hover:bg-blue-700 text-white rounded-xl px-5 font-bold text-sm transition flex items-center justify-center whitespace-nowrap shrink-0">
+                            발언 전송
+                        </button>
+                    </div>
+
+                    <div id="next-step4-container" class="hide mt-3">
+                        <button id="go-step4-btn" onclick="goToStep4()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition shadow-sm text-sm">
+                            4회 발언 완료! 토론 성찰 일지 작성하러 가기 ➔
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 우측: 내 사전 준비 자료 & 토론 메모 패널 (35%) -->
+            <div class="w-full lg:w-[35%] bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col shrink-0 h-64 lg:h-full overflow-hidden">
+                <!-- 탭 헤더 -->
+                <div class="flex border-b border-slate-200 bg-slate-50 shrink-0">
+                    <button id="tab-btn-prep" onclick="switchRightTab('prep')" class="flex-1 py-3 text-xs font-bold text-blue-600 border-b-2 border-blue-600 bg-white">
+                        📚 내 준비 자료 (고정됨)
+                    </button>
+                    <button id="tab-btn-memo" onclick="switchRightTab('memo')" class="flex-1 py-3 text-xs font-semibold text-slate-500 hover:text-slate-700">
+                        📝 반론 분석 메모장
+                    </button>
+                </div>
+
+                <!-- 탭 1: 내 준비 자료 (드래그·복사 허용, 맥락 재구성 안내) -->
+                <div id="right-panel-prep" class="flex-grow overflow-y-auto p-4 space-y-3">
+                    <div class="text-[11px] text-slate-500 bg-blue-50/70 p-2.5 rounded-lg border border-blue-100 leading-relaxed">
+                        💡 <strong>활용 팁:</strong> 본인의 준비 자료를 복사해 활용할 수 있으나, 문장을 그대로 붙여넣기만 하면 <strong>'일방적 입력'</strong>으로 감점됩니다. AI 반론에 맞게 내용을 다듬어 답변하세요.
+                    </div>
+                    <div id="locked-prep-cards" class="space-y-3">
+                        <!-- JS로 Step 2 입력 데이터 카드 렌더링 -->
+                    </div>
+                </div>
+
+                <!-- 탭 2: 토론 메모장 -->
+                <div id="right-panel-memo" class="hide flex-grow flex flex-col p-4 bg-amber-50/40">
+                    <p class="text-xs text-amber-800 mb-2 font-medium">AI가 지적한 허점이나 내가 재반박할 핵심 포인트를 메모하세요. (외부 검색 금지)</p>
+                    <textarea id="memo-pad" placeholder="예: AI가 보행자 수 비교 문제를 제기함 → 근거 2의 법적 책임 원칙으로 대응하자." class="flex-grow w-full p-3 bg-white rounded-xl border border-amber-200 resize-none outline-none text-xs leading-relaxed text-slate-700"></textarea>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- STEP 4: 토론 성찰 일지 및 최종 제출                       -->
+        <!-- ========================================================= -->
+        <section id="step4" class="hide flex-grow overflow-y-auto p-4 md:p-6">
+            <div class="max-w-5xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8">
+                <div class="border-b border-slate-200 pb-4 mb-6">
+                    <span class="text-xs font-bold text-emerald-600 uppercase tracking-wider">STEP 04</span>
+                    <h2 class="text-2xl font-bold text-slate-900 mt-0.5">토론 성찰 보고서 작성 및 제출</h2>
+                    <p class="text-sm text-slate-500 mt-1">사전 준비 자료와 실제 토론 기록을 비교하며 자신의 논증 과정을 성찰해 보세요.</p>
+                </div>
+
+                <!-- 비교 열람 영역: 좌측(사전 자료) vs 우측(실전 토론 로그) -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                    <div class="bg-slate-50 rounded-xl border border-slate-200 h-60 flex flex-col overflow-hidden">
+                        <div class="px-4 py-2.5 bg-slate-100 border-b border-slate-200 shrink-0">
+                            <h4 class="font-bold text-slate-700 text-xs">📋 내가 준비한 사전 자료 요약</h4>
+                        </div>
+                        <div id="review-prep-summary" class="p-4 overflow-y-auto flex-grow text-xs space-y-2 text-slate-600 leading-relaxed"></div>
+                    </div>
+                    <div class="bg-slate-50 rounded-xl border border-slate-200 h-60 flex flex-col overflow-hidden">
+                        <div class="px-4 py-2.5 bg-slate-100 border-b border-slate-200 shrink-0">
+                            <h4 class="font-bold text-slate-700 text-xs">💬 실전 토론 대화 기록</h4>
+                        </div>
+                        <div id="review-chat-log" class="p-4 overflow-y-auto flex-grow text-xs space-y-2.5 text-slate-700 leading-relaxed"></div>
+                    </div>
+                </div>
+
+                <!-- 성찰 3문항 (채점 기준 반영) -->
+                <div class="space-y-5">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-800 mb-1.5">
+                            1. [상호작용 및 재반박] AI 챗봇이 제시한 반론의 핵심 쟁점은 무엇이었으며, 준비한 근거·재반박을 활용해 어떻게 대응했나요?
+                        </label>
+                        <textarea id="ref-q1" rows="3" placeholder="AI의 주요 반박 내용과 그에 맞선 나의 재반박 전략을 구체적으로 작성하세요." class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none resize-none text-sm"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-slate-800 mb-1.5">
+                            2. [논점 점검 및 보완] 실제 토론을 진행하면서 내 사전 조사 자료나 논리 구조에서 한계·보완점을 발견한 부분이 있나요?
+                        </label>
+                        <textarea id="ref-q2" rows="3" placeholder="잘 통했던 근거와 추가로 보완해야 할 논리적 허점을 성찰해 보세요." class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none resize-none text-sm"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-slate-800 mb-1.5">
+                            3. [AI 윤리 인식 확장] 이번 토론을 통해 해당 AI 윤리 딜레마에 대한 나의 관점이 어떻게 깊어졌는지 작성하세요.
+                        </label>
+                        <textarea id="ref-q3" rows="4" placeholder="반대 입장의 논리를 접하며 새롭게 고려하게 된 윤리적 가치와 나의 최종 결론을 정리하세요." class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none resize-none text-sm"></textarea>
+                    </div>
+
+                    <div class="pt-4">
+                        <button id="submit-btn" onclick="submitEvaluation()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-xl transition text-base shadow-md">
+                            수행평가 결과 최종 제출하기
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 강제 제출 및 평가 종료 완료 화면                          -->
+        <!-- ========================================================= -->
+        <section id="completion-screen" class="hide fixed inset-0 bg-slate-900/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full text-center border border-slate-200">
+                <div id="comp-icon" class="text-5xl mb-4">🎉</div>
+                <h2 id="comp-title" class="text-2xl font-bold text-slate-900 mb-2">수행평가 제출 완료</h2>
+                <p id="comp-desc" class="text-sm text-slate-600 mb-6 leading-relaxed"></p>
+                <div class="bg-slate-100 text-slate-600 text-xs p-3 rounded-xl">
+                    제출이 완료되어 더 이상 내용을 수정하거나 재응시할 수 없습니다.
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 커스텀 알림 모달 (alert 대체) -->
+    <div id="custom-alert" class="hide fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl p-6 max-w-sm w-full text-center">
+            <div id="alert-icon" class="text-4xl mb-3"></div>
+            <h3 id="alert-title" class="text-lg font-bold text-slate-900 mb-1.5"></h3>
+            <p id="alert-message" class="text-sm text-slate-600 mb-5 leading-relaxed"></p>
+            <button onclick="closeAlert()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl font-semibold text-sm w-full transition">확인</button>
+        </div>
+    </div>
+
+    <!-- 커스텀 확인 모달 (confirm 대체) -->
+    <div id="custom-confirm" class="hide fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl p-6 max-w-md w-full text-center">
+            <div class="text-4xl mb-3">🔒</div>
+            <h3 class="text-lg font-bold text-slate-900 mb-2">사전 자료를 확정하시겠습니까?</h3>
+            <p class="text-sm text-slate-600 mb-6 leading-relaxed">
+                확정 후에는 입력한 <strong>핵심 근거, 핵심 주장·세부 논리, 예상 반론·재반박</strong>을 수정할 수 없으며, 이 자료 범위 내에서 AI와 실전 토론이 시작됩니다.
+            </p>
+            <div class="flex gap-3">
+                <button onclick="closeConfirm()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl font-semibold text-sm transition">다시 수정하기</button>
+                <button onclick="proceedToStep3()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2.5 rounded-xl font-bold text-sm transition">확정 및 토론 시작</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. 설정 데이터 및 전역 상태 관리
+        // =========================================================================
+        const TOPICS = {
+            trolley: {
+                title: "1. 자율주행자동차 트롤리 딜레마",
+                desc: "사고 불가피 시 누구의 생명을 우선 보호할 것인가?",
+                stances: ["탑승자 우선 보호", "보행자 우선 보호"]
+            },
+            copyright: {
+                title: "2. AI 생성물(그림/글) 저작권 인정 여부",
+                desc: "생성형 AI가 만든 창작물에 법적 저작권을 부여할 것인가?",
+                stances: ["저작권 인정", "저작권 미인정"]
+            },
+            hiring: {
+                title: "3. AI 채용/면접 시스템 도입",
+                desc: "기업 채용 과정에서 AI 서류·면접 평가를 도입할 것인가?",
+                stances: ["도입 찬성", "도입 반대"]
+            },
+            deepfake: {
+                title: "4. 딥페이크 기술 강력 규제",
+                desc: "딥페이크 악용 방지를 위해 개발·유통을 강력히 규제할 것인가?",
+                stances: ["강력 규제 찬성", "강력 규제 반대"]
+            }
+        };
+
+        const MAX_TURNS = 4;
+        const MAX_LEAVE_COUNT = 3; // 화면 이탈 최대 허용 횟수 (3회 도달 시 강제 제출)
+        const API_KEY = ""; // 캔버스 미리보기용 (Apps Script URL 등록 시 서버에서 안전하게 호출)
+        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwlYiWB_dokKudP1Ycy0sOdh14XjB9kIupn_A32sDWkclLd9sYG5c9ig0OjcTTBnljHTQ/exec"; // 교사용 Google Apps Script 웹앱 URL 입력란
+
+        const state = {
+            studentId: "",
+            studentName: "",
+            topicKey: "",
+            myStance: "",
+            aiStance: "",
+            prepData: {
+                args: [],
+                mainClaim: "",
+                detailedLogic: "",
+                rebuttals: []
+            },
+            rebuttalSlotCount: 1,
+            turnCount: 0,
+            selectedTag: "",
+            chatHistory: [],
+            fullLogText: "",
+            pasteCount: 0,
+            tabSwitchCount: 0,
+            leaveLogs: [],
+            lastHiddenAt: null,
+            isDebating: false,
+            isSubmitted: false
+        };
+
+        // =========================================================================
+        // 2. 초기화 및 Step 1 (주제·입장 선택) 로직
+        // =========================================================================
+        window.onload = () => {
+            renderTopicCards();
+            setupIntegrityMonitors();
+        };
+
+        function renderTopicCards() {
+            const container = document.getElementById('topic-cards');
+            container.innerHTML = "";
+
+            Object.keys(TOPICS).forEach(key => {
+                const topic = TOPICS[key];
+                const btn = document.createElement('button');
+                btn.type = "button";
+                btn.id = `topic-btn-${key}`;
+                btn.className = "text-left p-4 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 transition flex flex-col justify-between";
+                btn.innerHTML = `
+                    <div class="font-bold text-sm text-slate-800">${topic.title}</div>
+                    <div class="text-xs text-slate-500 mt-1">${topic.desc}</div>
+                `;
+                btn.onclick = () => selectTopic(key);
+                container.appendChild(btn);
+            });
+        }
+
+        function selectTopic(key) {
+            state.topicKey = key;
+            state.myStance = "";
+            state.aiStance = "";
+
+            document.querySelectorAll('[id^="topic-btn-"]').forEach(el => {
+                el.classList.remove('border-blue-600', 'bg-blue-50', 'ring-2', 'ring-blue-500');
+                el.classList.add('border-slate-200');
+            });
+            const activeBtn = document.getElementById(`topic-btn-${key}`);
+            activeBtn.classList.remove('border-slate-200');
+            activeBtn.classList.add('border-blue-600', 'bg-blue-50', 'ring-2', 'ring-blue-500');
+
+            const stanceContainer = document.getElementById('stance-container');
+            const stanceCards = document.getElementById('stance-cards');
+            const aiPreview = document.getElementById('ai-stance-preview');
+
+            stanceContainer.classList.remove('hide');
+            stanceCards.innerHTML = "";
+            aiPreview.textContent = "나의 입장을 선택하면 상대 AI 토론 패널의 입장이 자동 설정됩니다.";
+
+            TOPICS[key].stances.forEach((stance, idx) => {
+                const sBtn = document.createElement('button');
+                sBtn.type = "button";
+                sBtn.id = `stance-btn-${idx}`;
+                sBtn.className = "p-3.5 rounded-xl border border-slate-200 hover:border-blue-400 text-sm font-semibold text-slate-700 transition text-center";
+                sBtn.textContent = stance;
+                sBtn.onclick = () => selectStance(stance, idx);
+                stanceCards.appendChild(sBtn);
+            });
+        }
+
+        function selectStance(stance, idx) {
+            state.myStance = stance;
+            const stances = TOPICS[state.topicKey].stances;
+            state.aiStance = stances[0] === stance ? stances[1] : stances[0];
+
+            document.querySelectorAll('[id^="stance-btn-"]').forEach(el => {
+                el.classList.remove('border-blue-600', 'bg-blue-600', 'text-white');
+                el.classList.add('border-slate-200', 'text-slate-700');
+            });
+            const activeSBtn = document.getElementById(`stance-btn-${idx}`);
+            activeSBtn.classList.remove('border-slate-200', 'text-slate-700');
+            activeSBtn.classList.add('border-blue-600', 'bg-blue-600', 'text-white');
+
+            document.getElementById('ai-stance-preview').innerHTML = 
+                `✅ <strong>나의 입장:</strong> ${state.myStance} &nbsp;|&nbsp; 🤖 <strong>AI 반론 입장:</strong> ${state.aiStance}`;
+        }
+
+        function goToStep2() {
+            const id = document.getElementById('student-id').value.trim();
+            const name = document.getElementById('student-name').value.trim();
+
+            if (!id || !name) return showAlert("입력 확인", "학번과 이름을 모두 입력해 주세요.", "⚠️");
+            if (!state.topicKey) return showAlert("선택 확인", "토론 주제를 선택해 주세요.", "⚠️");
+            if (!state.myStance) return showAlert("선택 확인", "나의 입장을 선택해 주세요.", "⚠️");
+
+            state.studentId = id;
+            state.studentName = name;
+
+            const badge = document.getElementById('student-badge');
+            badge.textContent = `${state.studentId} ${state.studentName}`;
+            badge.classList.remove('hide');
+
+            document.getElementById('step2-summary').textContent = 
+                `${TOPICS[state.topicKey].title} (${state.myStance})`;
+
+            switchStep(2);
+        }
+
+        function backToStep1() {
+            switchStep(1);
+        }
+
+        // =========================================================================
+        // 3. Step 2 (사전 조사 자료 입력 및 확정) 로직
+        // =========================================================================
+        function addRebuttalSlot() {
+            if (state.rebuttalSlotCount >= 3) {
+                return showAlert("안내", "예상 반론 및 재반박은 최대 3개까지 작성할 수 있습니다.", "ℹ️");
+            }
+            state.rebuttalSlotCount++;
+            const num = state.rebuttalSlotCount;
+            document.getElementById('rebuttal-count-label').textContent = num;
+
+            const list = document.getElementById('rebuttal-list');
+            const slot = document.createElement('div');
+            slot.className = "bg-indigo-50/50 border border-indigo-100 rounded-xl p-4";
+            slot.id = `rebuttal-slot-${num}`;
+            slot.innerHTML = `
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-xs font-bold text-indigo-800">예상 반론 & 재반박 #${num} (선택)</span>
+                    <button type="button" onclick="removeRebuttalSlot(${num})" class="text-xs text-red-500 hover:underline">삭제</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-500 mb-1">상대측 예상 반론</label>
+                        <textarea id="reb${num}-counter" rows="3" placeholder="상대 입장의 예상 반론을 작성하세요." class="w-full px-3 py-2 bg-white rounded-lg border border-slate-300 text-xs leading-relaxed focus:ring-2 focus:ring-indigo-500 outline-none resize-none"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-500 mb-1">나의 재반박 논리</label>
+                        <textarea id="reb${num}-defense" rows="3" placeholder="그에 맞서는 재반박 논리를 작성하세요." class="w-full px-3 py-2 bg-white rounded-lg border border-slate-300 text-xs leading-relaxed focus:ring-2 focus:ring-indigo-500 outline-none resize-none"></textarea>
+                    </div>
+                </div>
+            `;
+            list.appendChild(slot);
+        }
+
+        function removeRebuttalSlot(num) {
+            const el = document.getElementById(`rebuttal-slot-${num}`);
+            if (el) el.remove();
+            state.rebuttalSlotCount--;
+            document.getElementById('rebuttal-count-label').textContent = state.rebuttalSlotCount;
+        }
+
+        function confirmAndStartStep3() {
+            const args = [];
+            for (let i = 1; i <= 3; i++) {
+                const title = document.getElementById(`arg${i}-title`).value.trim();
+                const detail = document.getElementById(`arg${i}-detail`).value.trim();
+                if (!title || !detail) {
+                    return showAlert("근거 입력 누락", `A. 핵심 근거 ${i}의 요약과 세부 논리를 모두 작성해 주세요.`, "⚠️");
+                }
+                args.push({ index: i, title, detail });
+            }
+
+            const mainClaim = document.getElementById('main-claim').value.trim();
+            const detailedLogic = document.getElementById('detailed-logic').value.trim();
+            if (!mainClaim || !detailedLogic) {
+                return showAlert("주장·논리 누락", "B. 나의 핵심 주장(한 문장 요약)과 세부 논리 구성을 모두 작성해 주세요.", "⚠️");
+            }
+
+            const rebuttals = [];
+            for (let i = 1; i <= 3; i++) {
+                const counterEl = document.getElementById(`reb${i}-counter`);
+                const defenseEl = document.getElementById(`reb${i}-defense`);
+                if (counterEl && defenseEl) {
+                    const counter = counterEl.value.trim();
+                    const defense = defenseEl.value.trim();
+                    if (i === 1 && (!counter || !defense)) {
+                        return showAlert("반론·재반박 누락", "C. 예상 반론 및 재반박 #1은 필수 입력 항목입니다.", "⚠️");
+                    }
+                    if (counter || defense) {
+                        if (!counter || !defense) {
+                            return showAlert("입력 불완전", `예상 반론 & 재반박 #${i}의 양쪽 칸을 모두 채우거나 삭제해 주세요.`, "⚠️");
+                        }
+                        rebuttals.push({ index: rebuttals.length + 1, counter, defense });
+                    }
+                }
+            }
+
+            state.prepData = { args, mainClaim, detailedLogic, rebuttals };
+            document.getElementById('custom-confirm').classList.remove('hide');
+        }
+
+        function closeConfirm() {
+            document.getElementById('custom-confirm').classList.add('hide');
+        }
+
+        function proceedToStep3() {
+            closeConfirm();
+            state.isDebating = true;
+
+            document.getElementById('chat-topic-label').textContent = TOPICS[state.topicKey].title;
+            document.getElementById('chat-my-stance').textContent = state.myStance;
+
+            renderLockedPrepCards();
+            renderEvidenceTagButtons();
+
+            switchStep(3);
+        }
+
+        // =========================================================================
+        // 4. Step 3 (실전 토론 & 내 자료 패널) 로직
+        // =========================================================================
+        function renderLockedPrepCards() {
+            const container = document.getElementById('locked-prep-cards');
+            container.innerHTML = "";
+
+            // B. 핵심 주장 및 세부 논리 카드 최상단 배치
+            const claimCard = document.createElement('div');
+            claimCard.className = "bg-emerald-50/70 border border-emerald-200 rounded-xl p-3";
+            claimCard.innerHTML = `
+                <div class="text-xs font-bold text-emerald-800 mb-1">📌 나의 핵심 주장 (요약)</div>
+                <p class="text-xs font-semibold text-slate-800 mb-2 leading-relaxed">${escapeHtml(state.prepData.mainClaim)}</p>
+                <div class="text-[11px] font-bold text-emerald-700 mb-0.5">[세부 논리 구성]</div>
+                <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-wrap">${escapeHtml(state.prepData.detailedLogic)}</p>
+            `;
+            container.appendChild(claimCard);
+
+            state.prepData.args.forEach(arg => {
+                const card = document.createElement('div');
+                card.className = "bg-slate-50 border border-slate-200 rounded-xl p-3";
+                card.innerHTML = `
+                    <div class="text-xs font-bold text-blue-700 mb-1">근거 ${arg.index}. ${escapeHtml(arg.title)}</div>
+                    <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-wrap">${escapeHtml(arg.detail)}</p>
+                `;
+                container.appendChild(card);
+            });
+
+            state.prepData.rebuttals.forEach(reb => {
+                const card = document.createElement('div');
+                card.className = "bg-indigo-50/60 border border-indigo-100 rounded-xl p-3";
+                card.innerHTML = `
+                    <div class="text-xs font-bold text-indigo-800 mb-1">예상 반론 & 재반박 #${reb.index}</div>
+                    <div class="text-[11px] text-slate-500 mb-1"><strong>[예상 반론]</strong> ${escapeHtml(reb.counter)}</div>
+                    <div class="text-xs text-slate-700"><strong>[재반박]</strong> ${escapeHtml(reb.defense)}</div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderEvidenceTagButtons() {
+            const container = document.getElementById('evidence-tag-buttons');
+            container.innerHTML = "";
+
+            const tags = [
+                "핵심 주장·세부 논리",
+                ...state.prepData.args.map(a => `근거 ${a.index}: ${a.title.slice(0, 10)}${a.title.length > 10 ? '..' : ''}`),
+                ...state.prepData.rebuttals.map(r => `재반박 #${r.index} 활용`)
+            ];
+
+            tags.forEach(tagText => {
+                const btn = document.createElement('button');
+                btn.type = "button";
+                btn.className = "tag-chip text-xs px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-50 text-slate-700 hover:border-blue-500 transition";
+                btn.textContent = tagText;
+                btn.onclick = () => {
+                    // 이미 선택된 태그를 다시 누르면 선택 해제
+                    if (state.selectedTag === tagText) {
+                        state.selectedTag = "";
+                        document.getElementById('selected-tag-display').textContent = "선택 안 함 (자유 대응)";
+                        document.getElementById('selected-tag-display').className = "text-slate-400";
+                        btn.classList.remove('bg-blue-600', 'text-white', 'border-blue-600');
+                        btn.classList.add('bg-slate-50', 'text-slate-700', 'border-slate-300');
+                        return;
+                    }
+                    state.selectedTag = tagText;
+                    document.getElementById('selected-tag-display').textContent = `[${tagText}] 선택됨`;
+                    document.getElementById('selected-tag-display').className = "text-blue-600 font-semibold";
+                    document.querySelectorAll('.tag-chip').forEach(b => {
+                        b.classList.remove('bg-blue-600', 'text-white', 'border-blue-600');
+                        b.classList.add('bg-slate-50', 'text-slate-700', 'border-slate-300');
+                    });
+                    btn.classList.remove('bg-slate-50', 'text-slate-700', 'border-slate-300');
+                    btn.classList.add('bg-blue-600', 'text-white', 'border-blue-600');
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function switchRightTab(tab) {
+            const prepPanel = document.getElementById('right-panel-prep');
+            const memoPanel = document.getElementById('right-panel-memo');
+            const btnPrep = document.getElementById('tab-btn-prep');
+            const btnMemo = document.getElementById('tab-btn-memo');
+
+            if (tab === 'prep') {
+                prepPanel.classList.remove('hide');
+                memoPanel.classList.add('hide');
+                btnPrep.className = "flex-1 py-3 text-xs font-bold text-blue-600 border-b-2 border-blue-600 bg-white";
+                btnMemo.className = "flex-1 py-3 text-xs font-semibold text-slate-500 hover:text-slate-700";
+            } else {
+                prepPanel.classList.add('hide');
+                memoPanel.classList.remove('hide');
+                btnMemo.className = "flex-1 py-3 text-xs font-bold text-amber-700 border-b-2 border-amber-500 bg-white";
+                btnPrep.className = "flex-1 py-3 text-xs font-semibold text-slate-500 hover:text-slate-700";
+            }
+        }
+
+        function buildSystemInstruction() {
+            const argsText = state.prepData.args
+                .map(a => `- 근거 ${a.index} (${a.title}): ${a.detail}`)
+                .join('\n');
+            const rebText = state.prepData.rebuttals
+                .map(r => `- 예상반론 ${r.index}: ${r.counter} / 학생 준비 재반박: ${r.defense}`)
+                .join('\n');
+
+            return `너는 고등학생과 '${TOPICS[state.topicKey].title}' 주제로 윤리 토론을 진행하는 AI 토론 패널이야.
+너의 입장은 '${state.aiStance}'이며, 학생의 입장은 '${state.myStance}'야.
+
+[학생이 사전에 조사해 고정한 자료 범위]
+- 학생의 핵심 주장(두괄식 요약): ${state.prepData.mainClaim}
+- 학생의 세부 논리 구성: ${state.prepData.detailedLogic}
+${argsText}
+${rebText}
+
+[엄격한 토론 규칙]
+1. 범위 제한: 오직 위 토론 주제와 학생이 사전에 조사한 핵심 주장·세부 논리·근거 범위 안에서만 토론을 진행해. 학생이 주제와 무관한 질문을 하거나 외부 정보 검색·요약·답변 생성을 요구하면 절대 응하지 말고, "토론 주제와 사전에 준비한 근거 범위 안에서 주장을 이어가 주세요"라고 안내한 뒤 원래 쟁점으로 되돌려.
+2. 상호작용 및 재반박 유도: 학생이 미리 적어둔 문장을 맥락 없이 일방적으로 나열하기만 하면, 직전에 네가 제기한 반론의 핵심 쟁점을 다시 짚으며 그 부분에 직접 답하도록 요구해.
+3. 논리적 압박: 학생이 제시한 핵심 주장과 세부 논리의 연결 고리, 근거의 전제 조건, 예외 상황, 윤리적 딜레마를 날카롭게 파고들어 반박해. 단, 허구의 통계 수치를 지어내지 마.
+4. 분량 및 질문: 매 응답은 3~4문장 이내로 핵심만 간결하게 말하고, 마지막 문장은 반드시 학생이 자신의 근거를 재구성해 재반박할 수 있는 구체적인 질문 1개로 끝내.`;
+        }
+
+        async function sendMessage() {
+            const inputEl = document.getElementById('chat-input');
+            const sendBtn = document.getElementById('send-btn');
+            const text = inputEl.value.trim();
+
+            if (!text) return;
+            if (state.turnCount >= MAX_TURNS) {
+                return showAlert("발언 종료", "4회 발언을 모두 마쳤습니다. 성찰 보고서를 작성해 주세요.", "ℹ️");
+            }
+
+            const tagLabel = state.selectedTag ? `[활용 자료: ${state.selectedTag}]\n` : "";
+            const logTag = state.selectedTag ? ` | ${state.selectedTag}` : "";
+            const displayMessage = `${tagLabel}${text}`;
+
+            addChatBubble(displayMessage, 'user');
+            inputEl.value = '';
+
+            state.turnCount++;
+            document.getElementById('turn-counter').textContent = state.turnCount;
+
+            if (state.turnCount >= MAX_TURNS) {
+                inputEl.disabled = true;
+                sendBtn.disabled = true;
+                inputEl.placeholder = "총 4회 발언이 완료되었습니다.";
+            }
+
+            state.chatHistory.push({ role: "user", parts: [{ text: displayMessage }] });
+            state.fullLogText += `[학생 - ${state.turnCount}회차${logTag}]\n${text}\n\n`;
+
+            document.getElementById('typing-indicator').classList.remove('hide');
+
+            try {
+                let aiReply = "";
+
+                if (GOOGLE_SCRIPT_URL) {
+                    // 교사용 Google Apps Script 중계 호출 (API 키 보호 및 다중 모델 자동 우회)
+                    const response = await fetch(GOOGLE_SCRIPT_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify({
+                            action: "debate_chat",
+                            systemInstruction: buildSystemInstruction(),
+                            contents: state.chatHistory
+                        })
+                    });
+                    const data = await response.json();
+                    if (data.status === "success" && data.reply) {
+                        aiReply = data.reply.trim();
+                    } else {
+                        throw new Error(data.message || "Apps Script AI 응답 오류");
+                    }
+                } else {
+                    // Apps Script URL 미설정 시 직접 호출 + 다중 모델 자동 우회 (미리보기 테스트용)
+                    const candidateModels = [
+                        "gemini-3.5-flash-lite",
+                        "gemini-3.8-flash",
+                        "gemini-3.1-flash-lite"
+                    ];
+                    let lastErrMsg = "API 응답 오류";
+
+                    for (const modelName of candidateModels) {
+                        try {
+                            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${API_KEY}`;
+                            const payload = {
+                                systemInstruction: { parts: [{ text: buildSystemInstruction() }] },
+                                contents: state.chatHistory,
+                                generationConfig: { maxOutputTokens: 4096, temperature: 0.7 }
+                            };
+
+                            const response = await fetch(apiUrl, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(payload)
+                            });
+                            const data = await response.json();
+                            if (response.ok && data.candidates && data.candidates[0]?.content?.parts?.[0]?.text) {
+                                aiReply = data.candidates[0].content.parts[0].text.trim();
+                                break;
+                            }
+                            lastErrMsg = data.error?.message || `모델 ${modelName} 응답 오류 (${response.status})`;
+                        } catch (modelErr) {
+                            lastErrMsg = modelErr.message;
+                        }
+                    }
+
+                    if (!aiReply) {
+                        throw new Error(lastErrMsg);
+                    }
+                }
+
+                document.getElementById('typing-indicator').classList.add('hide');
+
+                addChatBubble(aiReply, 'model');
+                state.chatHistory.push({ role: "model", parts: [{ text: aiReply }] });
+                state.fullLogText += `[AI 반론 패널]\n${aiReply}\n\n`;
+
+                // 다음 턴을 위해 태그 선택 초기화
+                state.selectedTag = "";
+                document.getElementById('selected-tag-display').textContent = "선택 안 함 (자유 대응)";
+                document.getElementById('selected-tag-display').className = "text-slate-400";
+                document.querySelectorAll('.tag-chip').forEach(b => {
+                    b.classList.remove('bg-blue-600', 'text-white', 'border-blue-600');
+                    b.classList.add('bg-slate-50', 'text-slate-700', 'border-slate-300');
+                });
+
+                if (state.turnCount >= MAX_TURNS) {
+                    document.getElementById('next-step4-container').classList.remove('hide');
+                }
+            } catch (err) {
+                document.getElementById('typing-indicator').classList.add('hide');
+                console.error(err);
+                showAlert("통신 오류", "AI 응답을 가져오지 못했습니다. 잠시 후 다시 시도해 주세요.", "❌");
+                state.turnCount--;
+                document.getElementById('turn-counter').textContent = state.turnCount;
+                inputEl.disabled = false;
+                sendBtn.disabled = false;
+                state.chatHistory.pop();
+            }
+        }
+
+        function addChatBubble(text, sender) {
+            const container = document.getElementById('chat-messages');
+            const row = document.createElement('div');
+            row.className = `flex w-full ${sender === 'user' ? 'justify-end' : 'justify-start'}`;
+
+            const bubble = document.createElement('div');
+            bubble.className = `max-w-[82%] px-4 py-3 text-sm shadow-sm leading-relaxed whitespace-pre-wrap ${
+                sender === 'user' ? 'chat-bubble-user' : 'chat-bubble-ai'
+            }`;
+            bubble.textContent = text;
+
+            row.appendChild(bubble);
+            container.appendChild(row);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // =========================================================================
+        // 5. Step 4 (성찰 보고서 및 제출) 로직
+        // =========================================================================
+        function goToStep4(isForcedTransition = false) {
+            state.isDebating = false;
+            if (isForcedTransition) {
+                state.isForcedTransition = true;
+            }
+
+            const prepSummaryEl = document.getElementById('review-prep-summary');
+            const claimHtml = `<div class="mb-2 p-2 bg-emerald-50 rounded-lg border border-emerald-100 text-emerald-950"><strong>[핵심 주장]</strong> ${escapeHtml(state.prepData.mainClaim)}<br><span class="text-slate-600"><strong>[세부 논리]</strong> ${escapeHtml(state.prepData.detailedLogic)}</span></div>`;
+            const argsHtml = state.prepData.args
+                .map(a => `<div class="mb-2"><strong>[근거 ${a.index}] ${escapeHtml(a.title)}</strong><br>${escapeHtml(a.detail)}</div>`)
+                .join('');
+            const rebHtml = state.prepData.rebuttals
+                .map(r => `<div class="mb-2 text-indigo-900"><strong>[예상반론·재반박 #${r.index}]</strong><br>반론: ${escapeHtml(r.counter)}<br>재반박: ${escapeHtml(r.defense)}</div>`)
+                .join('');
+            prepSummaryEl.innerHTML = claimHtml + argsHtml + `<hr class="my-2 border-slate-200">` + rebHtml;
+
+            document.getElementById('review-chat-log').innerHTML = 
+                escapeHtml(state.fullLogText).replace(/\n/g, '<br>') || "<span class='text-slate-400'>기록된 대화 내용이 없습니다.</span>";
+
+            switchStep(4);
+
+            if (isForcedTransition) {
+                showAlert(
+                    "토론 강제 종료 및 성찰 단계 이동",
+                    `화면 이탈이 총 ${MAX_LEAVE_COUNT}회 누적되어 실전 토론이 즉시 종료되었습니다.\n\n현재까지의 토론 기록을 바탕으로 성찰 보고서를 작성한 뒤 최종 제출해 주세요.`,
+                    "🚨"
+                );
+            }
+        }
+
+        async function submitEvaluation() {
+            if (state.isSubmitted) return;
+
+            const q1 = document.getElementById('ref-q1').value.trim();
+            const q2 = document.getElementById('ref-q2').value.trim();
+            const q3 = document.getElementById('ref-q3').value.trim();
+            const btn = document.getElementById('submit-btn');
+
+            if (!q1 || !q2 || !q3) {
+                return showAlert("작성 누락", "성찰 보고서의 3가지 문항을 모두 작성해 주세요.", "⚠️");
+            }
+
+            const prepFormatted =
+                `[핵심 주장(요약)] ${state.prepData.mainClaim}\n` +
+                `[세부 논리 구성] ${state.prepData.detailedLogic}\n\n` +
+                state.prepData.args
+                .map(a => `[근거${a.index}] ${a.title}: ${a.detail}`)
+                .join('\n') + '\n' +
+                state.prepData.rebuttals
+                .map(r => `[반론/재반박${r.index}] 반론:${r.counter} -> 재반박:${r.defense}`)
+                .join('\n');
+
+            const payload = {
+                action: "submit_debate",
+                timestamp: new Date().toLocaleString("ko-KR", { timeZone: "Asia/Seoul" }),
+                studentId: state.studentId,
+                studentName: state.studentName,
+                topic: TOPICS[state.topicKey].title,
+                myStance: state.myStance,
+                prepMaterials: prepFormatted,
+                chatLog: state.fullLogText || "(대화 기록 없음)",
+                reflectionQ1: q1,
+                reflectionQ2: q2,
+                reflectionQ3: q3,
+                externalPasteCount: state.pasteCount,
+                tabSwitchCount: state.tabSwitchCount,
+                leaveDetailLogs: state.leaveLogs.join(" / ") || "이탈 없음",
+                debateStatus: state.isForcedTransition ? "토론강제종료(이탈3회)" : "정상완료"
+            };
+
+            btn.disabled = true;
+            btn.textContent = "제출 중입니다...";
+
+            try {
+                if (GOOGLE_SCRIPT_URL) {
+                    await fetch(GOOGLE_SCRIPT_URL, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify(payload)
+                    });
+                } else {
+                    await new Promise(resolve => setTimeout(resolve, 600));
+                }
+
+                state.isSubmitted = true;
+                state.isDebating = false;
+                showCompletionOverlay();
+            } catch (err) {
+                console.error(err);
+                showAlert("제출 오류", "네트워크 오류가 발생했습니다. 내용을 복사해 두고 선생님께 문의하세요.", "❌");
+                btn.disabled = false;
+                btn.textContent = "수행평가 결과 최종 제출하기";
+            }
+        }
+
+        function showCompletionOverlay() {
+            closeAlert();
+            const screen = document.getElementById('completion-screen');
+            const icon = document.getElementById('comp-icon');
+            const title = document.getElementById('comp-title');
+            const desc = document.getElementById('comp-desc');
+
+            icon.textContent = "🎉";
+            title.textContent = "수행평가 제출 완료";
+            title.className = "text-2xl font-bold text-slate-900 mb-2";
+            desc.innerHTML = `수고하셨습니다! <strong>${escapeHtml(state.studentId)} ${escapeHtml(state.studentName)}</strong> 학생의 토론 기록과 성찰 보고서가 성공적으로 제출되었습니다.`;
+            screen.classList.remove('hide');
+        }
+
+        // =========================================================================
+        // 6. 단계 전환 및 유틸리티 함수
+        // =========================================================================
+        function switchStep(stepNum) {
+            [1, 2, 3, 4].forEach(n => {
+                const sec = document.getElementById(`step${n}`);
+                const ind = document.getElementById(`step-ind-${n}`);
+                if (n === stepNum) {
+                    sec.classList.remove('hide');
+                    ind.className = "px-2.5 py-1 rounded-full bg-blue-600 text-white font-semibold";
+                } else {
+                    sec.classList.add('hide');
+                    ind.className = n < stepNum
+                        ? "px-2.5 py-1 rounded-full bg-blue-100 text-blue-700 font-medium"
+                        : "px-2.5 py-1 rounded-full bg-slate-100 text-slate-500";
+                }
+            });
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        // =========================================================================
+        // 7. 무결성 감지 (외부 붙여넣기 / 탭 전환 경고 및 카운트) 및 모달 유틸
+        // =========================================================================
+        function setupIntegrityMonitors() {
+            const chatInput = document.getElementById('chat-input');
+            const prepPanel = document.getElementById('right-panel-prep');
+            let internalCopiedText = "";
+
+            // 우측 '내 준비 자료' 패널에서 복사한 텍스트는 정상 내부 활용으로 기록
+            prepPanel.addEventListener('copy', () => {
+                const selection = window.getSelection();
+                if (selection) {
+                    internalCopiedText = selection.toString().trim();
+                }
+            });
+
+            // 채팅 입력창 붙여넣기 감지: 내부 준비 자료가 아닌 외부 텍스트일 때만 경고
+            chatInput.addEventListener('paste', (e) => {
+                if (!state.isDebating) return;
+                const pastedText = (e.clipboardData || window.clipboardData).getData('text').trim();
+                const isFromPrep = internalCopiedText && (
+                    internalCopiedText.includes(pastedText) || pastedText.includes(internalCopiedText)
+                );
+
+                if (!isFromPrep && pastedText.length > 0) {
+                    state.pasteCount++;
+                    showAlert(
+                        "외부 붙여넣기 감지",
+                        `준비 자료 외 외부 텍스트 붙여넣기가 감지되었습니다. (누적 ${state.pasteCount}회)\n\n사전에 조사한 본인 자료를 바탕으로 직접 작성해 주세요.`,
+                        "⚠️"
+                    );
+                }
+            });
+
+            // 다른 탭/창으로 이동 시 이탈 시각 및 체류 시간 측정 + 상단 감독용 배지 표시
+            // visibilitychange(탭 전환/최소화) + window blur/focus(화면 분할/듀얼 모니터 클릭) 통합 감지
+            function handleLeaveStart(reason) {
+                if (!state.isDebating || state.isSubmitted || state.lastHiddenAt !== null) return;
+
+                state.lastHiddenAt = Date.now();
+                state.tabSwitchCount++;
+                state.lastLeaveReason = reason;
+
+                const badge = document.getElementById('integrity-badge');
+                badge.textContent = `🚨 화면 이탈 ${state.tabSwitchCount} / ${MAX_LEAVE_COUNT}회`;
+                badge.classList.remove('hide');
+
+                // 3회 누적 시 실전 토론을 종료하고 Step 4(성찰 보고서)로 즉시 강제 전환
+                if (state.tabSwitchCount >= MAX_LEAVE_COUNT) {
+                    const nowStr = new Date().toLocaleTimeString('ko-KR', { hour12: false });
+                    state.leaveLogs.push(`[${nowStr}] ${reason} (3회 누적 토론 강제 종료)`);
+                    state.lastHiddenAt = null;
+                    goToStep4(true);
+                }
+            }
+
+            function handleLeaveEnd() {
+                if (!state.isDebating || state.isSubmitted || state.lastHiddenAt === null) return;
+
+                const durationSec = Math.max(1, Math.round((Date.now() - state.lastHiddenAt) / 1000));
+                const nowStr = new Date().toLocaleTimeString('ko-KR', { hour12: false });
+                const reasonLabel = state.lastLeaveReason || "화면 이탈";
+                state.leaveLogs.push(`[${nowStr}] ${reasonLabel} (${durationSec}초)`);
+                state.lastHiddenAt = null;
+                state.lastLeaveReason = "";
+
+                showAlert(
+                    "화면 이탈 경고",
+                    `토론 중 외부 창 클릭 또는 화면 이동이 감지되었습니다.\n(누적 ${state.tabSwitchCount} / ${MAX_LEAVE_COUNT}회 · 이번 이탈 ${durationSec}초)\n\n${MAX_LEAVE_COUNT}회 누적 시 실전 토론이 종료되고 성찰 단계로 이동합니다.`,
+                    "🚨"
+                );
+            }
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) {
+                    handleLeaveStart("탭 전환/창 숨김");
+                } else {
+                    handleLeaveEnd();
+                }
+            });
+
+            window.addEventListener('blur', () => {
+                // 짧은 지연 후 현재 창이 여전히 포커스를 잃은 상태인지 확인 (모달 클릭 등 내부 오작동 방지)
+                setTimeout(() => {
+                    if (!document.hasFocus()) {
+                        handleLeaveStart("외부 창/듀얼모니터 포커스 이동");
+                    }
+                }, 150);
+            });
+
+            window.addEventListener('focus', () => {
+                handleLeaveEnd();
+            });
+        }
+
+        function showAlert(title, message, icon) {
+            document.getElementById('alert-title').textContent = title;
+            document.getElementById('alert-message').innerText = message;
+            document.getElementById('alert-icon').textContent = icon;
+            document.getElementById('custom-alert').classList.remove('hide');
+        }
+
+        function closeAlert() {
+            document.getElementById('custom-alert').classList.add('hide');
+        }
+    </script>
+</body>
+</html>
